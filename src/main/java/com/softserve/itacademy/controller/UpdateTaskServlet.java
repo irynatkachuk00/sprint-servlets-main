@@ -55,36 +55,12 @@ public class UpdateTaskServlet extends HttpServlet {
         String title = request.getParameter("title");
         String priorityStr = request.getParameter("priority");
 
-        String idStr = request.getParameter("id");
-        int id;
-        if (idStr != null && !idStr.isEmpty()) {
-            try {
-                id = Integer.parseInt(idStr);
-            } catch (NumberFormatException e) {
-                showError(request, response, HttpServletResponse.SC_BAD_REQUEST, "Invalid Task ID format!");
-                return;
-            }
-        } else {
-            showError(request, response, HttpServletResponse.SC_BAD_REQUEST, "Task ID is missing!");
-            return;
-        }
-
+        int id = Integer.parseInt(request.getParameter("id"));
         Task task = taskRepository.read(id);
         if (task == null) {
-            showError(request, response, HttpServletResponse.SC_NOT_FOUND, "Task with ID '" + id + "' not found!");
-            return;
-        }
-
-        if (title == null || title.isBlank() || priorityStr == null || priorityStr.isBlank()) {
-            showError(request, response, HttpServletResponse.SC_BAD_REQUEST, "Title and priority are required!");
-            return;
-        }
-
-        Priority priority;
-        try {
-            priority = Priority.valueOf(priorityStr);
-        } catch (IllegalArgumentException e) {
-            showError(request, response, HttpServletResponse.SC_BAD_REQUEST, "Invalid priority!");
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            request.setAttribute("message", "Task with ID '" + id + "' not found!");
+            request.getRequestDispatcher("/WEB-INF/pages/error.jsp").forward(request, response);
             return;
         }
 
@@ -98,24 +74,10 @@ public class UpdateTaskServlet extends HttpServlet {
             return;
         }
 
-        String previousTitle = task.getTitle();
-        Priority previousPriority = task.getPriority();
+        Priority priority = Priority.valueOf(priorityStr);
         task.setTitle(title);
         task.setPriority(priority);
-        if (!taskRepository.update(task)) {
-            task.setTitle(previousTitle);
-            task.setPriority(previousPriority);
-            showError(request, response, HttpServletResponse.SC_CONFLICT, "Could not update task!");
-            return;
-        }
-
+        taskRepository.update(task);
         response.sendRedirect(request.getContextPath() + "/tasks-list");
-    }
-
-    private void showError(HttpServletRequest request, HttpServletResponse response, int status, String message)
-            throws ServletException, IOException {
-        response.setStatus(status);
-        request.setAttribute("message", message);
-        request.getRequestDispatcher("/WEB-INF/pages/error.jsp").forward(request, response);
     }
 }
